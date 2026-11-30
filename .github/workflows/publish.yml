@@ -1,0 +1,70 @@
+name: Publish packages
+
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - pom.xml
+      - src/**
+      - .github/workflows/publish.yml
+
+permissions:
+  contents: read
+
+jobs:
+  maven:
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          server-id: github
+      - name: Verify release version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(mvn -q -Dstyle.color=never -DforceStdout help:evaluate -Dexpression=project.version | sed -E 's/\x1B\[[0-9;]*[mK]//g')
+          test "$RELEASE_TAG" = "v$version"
+      - name: Publish Maven artifacts
+        run: mvn --batch-mode --no-transfer-progress clean deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  container:
+    if: github.event_name == 'pull_request' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build container
+        run: docker build --tag atlas:ci .
+      - name: Smoke test
+        run: |
+          set -o pipefail
+          printf 'q\n' | docker run --rm -i atlas:ci | grep 'SCHEDULER CONTROL'
+      - name: Verify release version and publish container
+        if: github.event_name == 'release'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(sed -n 's/^[[:space:]]*<version>\([^<]*\)<\/version>[[:space:]]*$/\1/p' pom.xml | head -n 1)
+          test "$RELEASE_TAG" = "v$version"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag atlas:ci "$image:$version"
+          docker tag atlas:ci "$image:latest"
+          docker push "$image:$version"
+          docker push "$image:latest"

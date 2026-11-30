@@ -42,6 +42,32 @@ The scheduler visits higher priorities first and picks the eligible node with th
 
 Custom linked lists track pending and completed work. Resizable arrays store telemetry, and an LRU cache tracks resource reuse. Insertion sort ranks workloads by priority. Backend helpers also implement bubble sort by deadline, selection sort by memory, linear and binary lookup, and recursive dependency-memory totals.
 
+## Packages
+
+Stable releases publish Maven artifacts and a container image through GitHub Packages.
+
+### Docker
+
+```sh
+docker run --rm -it -v atlas-data:/app/data ghcr.io/muhammadwali0/atlas:1.0.0
+```
+
+The named volume preserves the SQLite database. The image includes Java 21; no host JDK is required. Container visibility may need to be set to public before anonymous pulls work.
+
+### Maven
+
+Registry: `https://maven.pkg.github.com/muhammadwali0/atlas`
+
+```xml
+<dependency>
+    <groupId>edu.atlas</groupId>
+    <artifactId>atlas</artifactId>
+    <version>1.0.0</version>
+</dependency>
+```
+
+Configure the registry as a Maven repository with ID `github` and matching credentials in your Maven settings. GitHub's Maven registry requires authentication even for public packages; use a personal access token (classic) with `read:packages` for local consumption. Never commit credentials.
+
 ## Development
 
 Run `mvn test` for the JUnit suite. For a quick in-memory example after building, run `java -cp target/classes edu.atlas.AtlasConsoleDemo`. See the [contributing guide](CONTRIBUTING.md) for project layout and pull request conventions.
