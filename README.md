@@ -10,6 +10,8 @@
 
 ATLAS is a terminal-based workload scheduling simulator. Give virtual compute nodes CPU and memory budgets, submit jobs with deadlines and dependencies, and see which jobs run, which nodes handle them, and which jobs miss their deadlines.
 
+![ATLAS workload scheduler running in a terminal](atlas.png)
+
 ## Quick start
 
 Install JDK 21 and Apache Maven, then run:
